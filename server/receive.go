@@ -27,8 +27,6 @@ func (s *server) receive() {
 				header := protocol.Header{
 					Flags:     binary.BigEndian.Uint32(buf.payload[0:4]),
 					PeerIndex: binary.BigEndian.Uint32(buf.payload[4:8]),
-					Counter:   binary.BigEndian.Uint64(buf.payload[8:16]),
-					Nonce:     buf.payload[16:protocol.HeaderSize],
 				}
 
 				entry := s.table.Lookup(header.PeerIndex)
@@ -43,14 +41,14 @@ func (s *server) receive() {
 						continue
 					}
 
-					idx, e := s.table.Find(buf.payload[protocol.HeaderSize:buf.size])
+					peerIndex, e := s.table.Find(buf.payload[protocol.HeaderSize:buf.size])
 					if e {
 						log.Printf("Couldn't find an available session for %v\n", buf.incomingAddr)
 						s.pool.Release(idx)
 						continue
 					}
 
-					entry = s.table.Lookup(idx)
+					entry = s.table.Lookup(peerIndex)
 					if entry == nil {
 						s.pool.Release(idx)
 						continue
@@ -72,12 +70,12 @@ func (s *server) receive() {
 						continue
 					}
 
-					s.table.Store(idx, &session)
+					s.table.Store(peerIndex, &session)
 
 					var tx_buf [protocol.HeaderSize + protocol.HandshakeSize]byte
 
 					binary.BigEndian.PutUint32(tx_buf[0:4], protocol.F_HANDSHAKE)
-					binary.BigEndian.PutUint32(tx_buf[4:8], idx)
+					binary.BigEndian.PutUint32(tx_buf[4:8], peerIndex)
 					binary.BigEndian.PutUint64(tx_buf[8:16], 0)
 
 					copy(tx_buf[protocol.HeaderSize:], s.cipher.PublicKey[:])
