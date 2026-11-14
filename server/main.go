@@ -24,7 +24,7 @@ type server struct {
 	table  *routing.Table
 	cipher *crypto.Cipher
 
-	pool 	*models.Pool[buffer]
+	pool                *models.Pool[buffer]
 	transmitQ, receiveQ []*models.Queue[uint32]
 }
 

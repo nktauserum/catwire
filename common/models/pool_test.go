@@ -38,7 +38,7 @@ func BenchmarkPool(b *testing.B) {
 		p := CreatePool[uint64]()
 		b.ResetTimer()
 		b.RunParallel(func(pb *testing.PB) {
-			i := 0 
+			i := 0
 			for pb.Next() {
 				idx := p.Acquire(uint32(i))
 				i += 1
