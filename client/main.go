@@ -99,9 +99,11 @@ func (c *client) receive() {
 	log.Printf("Receive loop started: %v workers", runtime.NumCPU())
 
 	var err error
+	var hint uint32
 	for {
-		idx := pool.Acquire()
+		idx := pool.Acquire(hint)
 		buf := pool.Get(idx)
+		hint += 1
 
 		buf.size, buf.incomingAddr, err = c.conn.ReadFromUDP(buf.payload[:])
 		if err != nil {
@@ -155,9 +157,11 @@ func (c *client) transmit() {
 	log.Printf("Transmit loop started: %v workers", runtime.NumCPU())
 
 	var err error
+	var hint uint32
 	for {
-		idx := pool.Acquire()
+		idx := pool.Acquire(hint)
 		buf := pool.Get(idx)
+		hint += 1
 
 		buf.size, err = c.tunnel.Read(buf.payload[:])
 		if err != nil {
