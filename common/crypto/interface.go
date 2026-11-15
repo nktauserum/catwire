@@ -17,5 +17,5 @@ type Cipher struct {
 }
 
 func RandomBytes(buf []byte) {
-	C.randombytes_buf(unsafe.Pointer(unsafe.SliceData(buf)), C.size_t(len(buf)))
+	C.randombytes_buf(unsafe.Pointer(&buf[0]), C.size_t(len(buf)))
 }
