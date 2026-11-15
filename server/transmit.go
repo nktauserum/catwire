@@ -11,7 +11,7 @@ import (
 )
 
 func (s *server) transmit() {
-	for range runtime.NumCPU() {
+	for i := range runtime.NumCPU() {
 		q := make(chan uint32, 1024) 
 		s.transmitQ = append(s.transmitQ, q)
 
@@ -43,7 +43,8 @@ func (s *server) transmit() {
 					continue	
 				}
 
-				var outBuf buffer
+				outIdx := s.pool.Acquire(uint32(i))
+				outBuf := s.pool.Get(outIdx) 
 				binary.BigEndian.PutUint32(outBuf.payload[0:4], protocol.F_DATA)
 				binary.BigEndian.PutUint32(outBuf.payload[4:8], session.PeerIndex)
 				binary.BigEndian.PutUint64(outBuf.payload[8:16], entry.TransmitCounter.Add(1)-1)
@@ -53,11 +54,13 @@ func (s *server) transmit() {
 				if e {
 					log.Println("Error encrypt the packet")
 					s.pool.Release(idx)
+					s.pool.Release(outIdx)
 					continue	
 				}
 
 				s.conn.WriteToUDP(outBuf.payload[:encrypted+uint64(protocol.HeaderSize)], session.PublicAddr)
 				s.pool.Release(idx)
+				s.pool.Release(outIdx)
 			}
 		}()
 	}
