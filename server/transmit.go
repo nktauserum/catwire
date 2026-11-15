@@ -6,23 +6,17 @@ import (
 	"runtime"
 
 	"github.com/nktauserum/catwire/common/crypto"
-	"github.com/nktauserum/catwire/common/models"
 	"github.com/nktauserum/catwire/common/protocol"
 	"github.com/nktauserum/catwire/server/routing"
 )
 
 func (s *server) transmit() {
 	for range runtime.NumCPU() {
-		q := models.CreateQueue[uint32]()
+		q := make(chan uint32, 1024) 
 		s.transmitQ = append(s.transmitQ, q)
 
 		go func() {
-			for {
-				idx, ok := q.Receive()
-				if !ok {
-					return
-				}
-
+			for idx := range q {
 				buf := s.pool.Get(idx)
 				destIP := routing.ExtractDestinationIP(buf.payload[:buf.size])
 				peerIndex, ok := routing.ExtractIndex(destIP)

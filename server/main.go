@@ -25,7 +25,7 @@ type server struct {
 	cipher *crypto.Cipher
 
 	pool                *models.Pool[buffer]
-	transmitQ, receiveQ []*models.Queue[uint32]
+	transmitQ, receiveQ []chan uint32
 }
 
 type buffer struct {
@@ -84,8 +84,8 @@ func main() {
 	}
 
 	pool := models.CreatePool[buffer]()
-	receiveQ := make([]*models.Queue[uint32], 0, runtime.NumCPU())
-	transmitQ := make([]*models.Queue[uint32], 0, runtime.NumCPU())
+	receiveQ := make([]chan uint32, 0, runtime.NumCPU())
+	transmitQ := make([]chan uint32, 0, runtime.NumCPU())
 
 	s := server{conn, tunnel, table, cipher, pool, receiveQ, transmitQ}
 

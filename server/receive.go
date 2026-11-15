@@ -5,23 +5,17 @@ import (
 	"log"
 	"runtime"
 
-	"github.com/nktauserum/catwire/common/models"
 	"github.com/nktauserum/catwire/common/protocol"
 	"github.com/nktauserum/catwire/server/routing"
 )
 
 func (s *server) receive() {
 	for i := range runtime.NumCPU() {
-		q := models.CreateQueue[uint32]()
+		q := make(chan uint32, 1024)
 		s.receiveQ = append(s.receiveQ, q)
 
 		go func() {
-			for {
-				idx, ok := q.Receive()
-				if !ok {
-					break
-				}
-
+			for idx := range q {
 				buf := s.pool.Get(idx)
 
 				header := protocol.Header{
@@ -103,6 +97,7 @@ func (s *server) receive() {
 					decrypted, e := session.Decrypt(outBuf.payload[:], buf.payload[:buf.size])
 					if e {
 						s.pool.Release(idx)
+						s.pool.Release(outIdx)
 						continue
 					}
 
@@ -113,7 +108,7 @@ func (s *server) receive() {
 
 					if nextIdx, in := routing.IsInternal(outBuf.payload[:decrypted]); in {
 						outBuf.size = int(decrypted)
-						s.transmitQ[nextIdx%uint32(len(s.transmitQ))].Send(outIdx)
+						s.transmitQ[nextIdx%uint32(len(s.transmitQ))] <- outIdx
 						continue
 					}
 					s.tunnel.Write(outBuf.payload[:decrypted])
@@ -151,9 +146,6 @@ func (s *server) receive() {
 		}
 
 		peerIndex := binary.BigEndian.Uint32(buf.payload[4:8])
-		ok := s.receiveQ[peerIndex%uint32(len(s.receiveQ))].Send(idx)
-		if !ok {
-			break
-		}
+		s.receiveQ[peerIndex%uint32(len(s.receiveQ))] <- idx
 	}
 }
