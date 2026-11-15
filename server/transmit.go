@@ -84,9 +84,6 @@ func (s *server) transmit() {
 			return
 		}
 
-		ok = s.transmitQ[peerIndex%uint32(len(s.transmitQ))].Send(idx)
-		if !ok {
-			return
-		}
+		s.transmitQ[peerIndex%uint32(len(s.transmitQ))] <- idx
 	}
 }

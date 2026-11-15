@@ -8,7 +8,8 @@ import (
 	"os/exec"
 	"os/signal"
 	"runtime"
-
+    "net/http"
+    _ "net/http/pprof"
 	"github.com/nktauserum/catwire/common/crypto"
 	"github.com/nktauserum/catwire/common/interface/tun"
 	"github.com/nktauserum/catwire/common/models"
@@ -88,6 +89,11 @@ func main() {
 	transmitQ := make([]chan uint32, 0, runtime.NumCPU())
 
 	s := server{conn, tunnel, table, cipher, pool, receiveQ, transmitQ}
+	
+    go func() {
+        log.Println("Profiling server at http://localhost:6060/debug/pprof/")
+        log.Fatal(http.ListenAndServe("0.0.0.0:6060", nil))
+    }()
 
 	go s.receive()
 	go s.transmit()
